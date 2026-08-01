@@ -7,7 +7,7 @@ import requests
 import streamlit as st
 
 # ---------------------------------------------------------
-# 1. KONFIGURASI HALAMAN STREAMLIT
+# 0. STREAMLIT PAGE CONFIGURATION & HIDE BRANDING
 # ---------------------------------------------------------
 st.set_page_config(
     page_title="PeatWise Radar Prototype",
@@ -16,11 +16,21 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+# Hide Streamlit menu, header, footer, and GitHub/deploy elements for clean presentation
+hide_streamlit_style = """
+    <style>
+    #MainMenu {visibility: hidden;}
+    footer {visibility: hidden;}
+    header {visibility: hidden;}
+    </style>
+"""
+st.markdown(hide_streamlit_style, unsafe_allow_html=True)
+
 # ---------------------------------------------------------
-# 2. KOORDINAT & BOUNDARY POLYGON KHG REAL PER WILAYAH
+# 1. KHG COORDINATES & REAL BOUNDARY POLYGONS
 # ---------------------------------------------------------
 KHG_DATA = {
-    "KHG Sungai Kahayan - Sungai Sebangau (Kalteng)": {
+    "KHG Sungai Kahayan - Sungai Sebangau (Central Kalimantan)": {
         "lat": -2.33,
         "lon": 113.88,
         "polygon": [
@@ -42,7 +52,7 @@ KHG_DATA = {
             [102.00, 1.60],
         ],
     },
-    "KHG Sungai Kapuas - Sungai Barito (Kalteng)": {
+    "KHG Sungai Kapuas - Sungai Barito (Central Kalimantan)": {
         "lat": -1.55,
         "lon": 114.20,
         "polygon": [
@@ -53,7 +63,7 @@ KHG_DATA = {
             [114.05, -1.40],
         ],
     },
-    "KHG Sungai Sugihan - Sungai Terusan (Sumsel)": {
+    "KHG Sungai Sugihan - Sungai Terusan (South Sumatra)": {
         "lat": -2.85,
         "lon": 105.15,
         "polygon": [
@@ -75,7 +85,7 @@ KHG_DATA = {
             [103.68, -1.10],
         ],
     },
-    "KHG Sungai Ambawang - Sungai Kubu (Kalbar)": {
+    "KHG Sungai Ambawang - Sungai Kubu (West Kalimantan)": {
         "lat": -0.22,
         "lon": 109.45,
         "polygon": [
@@ -89,7 +99,7 @@ KHG_DATA = {
 }
 
 # ---------------------------------------------------------
-# 3. FETCH LIVE WEATHER & CLIMATE DATA (OPEN-METEO / BMKG API)
+# 2. FETCH LIVE WEATHER & CLIMATE DATA (OPEN-METEO API)
 # ---------------------------------------------------------
 @st.cache_data(ttl=300)
 def get_live_weather(lat, lon):
@@ -115,7 +125,7 @@ def get_live_weather(lat, lon):
         }
 
 # ---------------------------------------------------------
-# 4. STYLING KUSTOM
+# 3. CUSTOM STYLING
 # ---------------------------------------------------------
 st.markdown(
     """
@@ -207,7 +217,7 @@ st.markdown(
 )
 
 # ---------------------------------------------------------
-# 5. SIDEBAR
+# 4. SIDEBAR
 # ---------------------------------------------------------
 with st.sidebar:
     st.markdown(
@@ -219,7 +229,7 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
     khg_selected = st.selectbox(
-        "KHG Target",
+        "Target KHG",
         list(KHG_DATA.keys()),
         label_visibility="collapsed",
     )
@@ -268,7 +278,7 @@ with st.sidebar:
     )
 
 # ---------------------------------------------------------
-# 6. HEADER UTAMA
+# 5. MAIN HEADER
 # ---------------------------------------------------------
 st.markdown(
     '<div class="main-title">📡 PeatWise Radar: Interactive Peatland Monitoring & Mitigation Prototype</div>',
@@ -280,7 +290,7 @@ st.markdown(
 )
 
 # ---------------------------------------------------------
-# 7. KALKULASI DINAMIS
+# 6. DYNAMIC CALCULATIONS
 # ---------------------------------------------------------
 drought_penalty = (
     0.0 if drought_severity == "Normal" else (0.15 if drought_severity == "Moderate" else 0.30)
@@ -311,13 +321,13 @@ else:
     fdrs_badge_txt = "🛡️ Fire Suppressed"
 
 # ---------------------------------------------------------
-# 8. TAB NAVIGASI UTAMA
+# 7. MAIN NAVIGATION TABS
 # ---------------------------------------------------------
 tab1, tab2, tab3 = st.tabs(
     [
         "📊 Pilot Project Simulator",
         "📈 Emission Trends & Climate Analytics (Live API Data)",
-        "📡 PeatWise GIS Radar & Sensor",
+        "📡 PeatWise GIS Radar & Sensors",
     ]
 )
 
@@ -341,7 +351,7 @@ with tab1:
         )
     with m3:
         st.markdown(
-            f"""<div class="metric-card"><div class="metric-label">🔥 Fire Risk Index (FDRS)</div><div class="metric-value" style="color:{fdrs_color};">{fdrs_status}</div><span class="metric-badge {fdrs_badge_cls}">{fdrs_badge_txt}</span></div>""",
+            f"""<div class="metric-card"><div class="metric-label">🔥 Fire Danger Rating (FDRS)</div><div class="metric-value" style="color:{fdrs_color};">{fdrs_status}</div><span class="metric-badge {fdrs_badge_cls}">{fdrs_badge_txt}</span></div>""",
             unsafe_allow_html=True,
         )
     with m4:
@@ -352,7 +362,7 @@ with tab1:
 
     st.markdown("<br>", unsafe_allow_html=True)
     st.markdown("### 🌊 **Subsurface Water Table Cross-Section Simulation**")
-    st.caption("Visualisasi penampang bawah permukaan tanah gambut, tajuk vegetasi hulu, dan level muka air tanah (GWL).")
+    st.caption("Cross-section visualization of subsurface peat layers, upstream vegetation canopy, and Ground Water Level (GWL).")
 
     water_y_pos = int(60 + (abs(min(0, max(-100, gwl_cm))) / 100.0) * 160)
 
@@ -393,14 +403,12 @@ with tab1:
     """
     st.components.v1.html(svg_cross_section, height=280)
 
-    # Grafik Dinamis GWL Skala Harian yang Berubah Sesuai Intervensi Slider
     st.markdown("<br>", unsafe_allow_html=True)
-    st.markdown("##### 📉 **Monitoring Grafik Ambang Batas Muka Air Tanah (GWL) 7 Hari Terakhir**")
-    st.caption("Perbandingan posisi permukaan air tanah harian (berdasarkan pengaturan intervensi aktif) terhadap batas kritis perlindungan gambut (-0.55m).")
+    st.markdown("##### 📉 **Past 7-Day Ground Water Level (GWL) Threshold Monitoring**")
+    st.caption("Comparison of daily water table positions (driven by active intervention settings) against the peat protection critical threshold (-0.55m).")
 
-    days_t1 = [f"Hari H-{6-i}" if i < 6 else "Hari H (Live)" for i in range(7)]
+    days_t1 = [f"Day H-{6-i}" if i < 6 else "Day H (Live)" for i in range(7)]
     time_pts_t1 = np.linspace(0, 1.5 * np.pi, 7)
-    # Fluktuasi harian merespons langsung nilai gwl_calculated dan canal_blocking
     gwl_trend_t1 = [round(gwl_calculated + (0.015 * np.sin(t + (canal_blocking * 0.02))), 3) for t in time_pts_t1]
 
     fig_gwl_sub = go.Figure()
@@ -408,7 +416,7 @@ with tab1:
     fig_gwl_sub.add_trace(go.Scatter(
         x=days_t1, 
         y=gwl_trend_t1, 
-        name="TMAT / GWL Aktual (m)", 
+        name="Actual GWL / Water Table (m)", 
         mode="lines+markers",
         line=dict(color="#0ea5e9", width=3.5, shape="spline"),
         marker=dict(size=8, color="#0284c7"),
@@ -419,13 +427,13 @@ with tab1:
     fig_gwl_sub.add_trace(go.Scatter(
         x=days_t1, 
         y=[-0.55] * 7, 
-        name="Batas Kritis Gambut (-0.55m)", 
+        name="Critical Peat Threshold (-0.55m)", 
         line=dict(color="#ef4444", width=2.5, dash="dash")
     ))
 
     fig_gwl_sub.update_layout(
-        xaxis=dict(showgrid=False, title="Periode Pengamatan Harian", zeroline=False),
-        yaxis=dict(title="Kedalaman Muka Air (m)", autorange="reversed", range=[0.10, -0.95], showgrid=True, gridcolor="#f1f5f9"),
+        xaxis=dict(showgrid=False, title="Daily Observation Period", zeroline=False),
+        yaxis=dict(title="Water Depth (m)", autorange="reversed", range=[0.10, -0.95], showgrid=True, gridcolor="#f1f5f9"),
         legend=dict(orientation="h", y=1.18, x=0, font=dict(size=11)),
         margin=dict(l=10, r=10, t=15, b=20),
         plot_bgcolor="#ffffff",
@@ -433,7 +441,7 @@ with tab1:
         height=270,
         hovermode="x unified"
     )
-    st.plotly_chart(fig_gwl_sub, use_container_width=True)
+    st.plotly_chart(fig_gwl_sub, width="stretch")
 
     st.markdown("<br>", unsafe_allow_html=True)
     inf_col1, inf_col2, inf_col3 = st.columns(3)
@@ -442,14 +450,14 @@ with tab1:
             f"""<div class="metric-card">
                 <div class="metric-label">📍 Ground Water Level (GWL)</div>
                 <div class="metric-value" style="color:#0284c7;">{gwl_calculated:.2f} m</div>
-                <span class="metric-badge badge-blue">Target Ideal: > -0.40m</span>
+                <span class="metric-badge badge-blue">Ideal Target: > -0.40m</span>
             </div>""",
             unsafe_allow_html=True,
         )
     with inf_col2:
         st.markdown(
             f"""<div class="metric-card">
-                <div class="metric-label">🌊 Kanal Blocking & Rewetting</div>
+                <div class="metric-label">🌊 Canal Blocking & Rewetting</div>
                 <div class="metric-value" style="color:#166534;">{canal_blocking}%</div>
                 <span class="metric-badge badge-green">Water Management Active</span>
             </div>""",
@@ -458,22 +466,21 @@ with tab1:
     with inf_col3:
         st.markdown(
             f"""<div class="metric-card">
-                <div class="metric-label">🌾 Intervensi Biochar & EcoFuel (RDF)</div>
+                <div class="metric-label">🌾 Biochar & EcoFuel (RDF) Intervention</div>
                 <div class="metric-value" style="color:#d97706; font-size:22px;">{biochar}t / {ecofuel//1000}kt</div>
                 <span class="metric-badge badge-amber">Circular Economy Support</span>
             </div>""",
             unsafe_allow_html=True,
         )
 
-
 # =========================================================
-# TAB 2: EMISSION TRENDS & CLIMATE ANALYTICS (BASED ON LIVE API)
+# TAB 2: EMISSION TRENDS & CLIMATE ANALYTICS
 # =========================================================
 with tab2:
-    st.markdown("### 📈 **Analisis Tren Emisi & Neraca Air Berbasis Data Live API**")
-    st.caption(f"Grafik di bawah ini diturunkan langsung dari agregasi parameter cuaca aktual (Curah Hujan & Evapotranspirasi) dari stasiun terdekat di **{khg_selected}**")
+    st.markdown("### 📈 **Emission Trends & Water Balance Analytics (Live API Data)**")
+    st.caption(f"Charts below are derived directly from actual live weather parameter aggregations (Rainfall & Evapotranspiration) from the nearest station in **{khg_selected}**")
 
-    months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agt", "Sep", "Okt", "Nov", "Des"]
+    months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
     
     raw_rains = weather["daily_rains"]
     if len(raw_rains) < 12:
@@ -547,13 +554,13 @@ with tab2:
 
     col_a1, col_a2 = st.columns(2)
     with col_a1:
-        st.markdown(f"##### 🌧️ Neraca Air Aktual (API Data): {khg_selected.split('(')[0]}")
+        st.markdown(f"##### 🌧️ Actual Water Balance (API Data): {khg_selected.split('(')[0]}")
         fig_climate = go.Figure()
         fig_climate.add_trace(
             go.Bar(
                 x=months,
                 y=np.round(monthly_rain_est, 1),
-                name="Curah Hujan Aktual (mm)",
+                name="Actual Rainfall (mm)",
                 marker_color="#3b82f6",
             )
         )
@@ -561,7 +568,7 @@ with tab2:
             go.Scatter(
                 x=months,
                 y=np.round(monthly_evap_est, 1),
-                name="Evapotranspirasi (mm)",
+                name="Evapotranspiration (mm)",
                 line=dict(color="#f97316", width=2.5),
             )
         )
@@ -572,10 +579,10 @@ with tab2:
             plot_bgcolor="#ffffff",
             paper_bgcolor="#ffffff",
         )
-        st.plotly_chart(fig_climate, use_container_width=True)
+        st.plotly_chart(fig_climate, width="stretch")
 
     with col_a2:
-        st.markdown(f"##### 📉 Trajektori Emisi Bulanan Adaptif (Ton CO2e/Ha)")
+        st.markdown(f"##### 📉 Adaptive Monthly Emission Trajectory (Ton CO2e/Ha)")
         water_deficit = np.clip((monthly_evap_est - monthly_rain_est) / 50.0, -0.5, 1.5)
         monthly_base_em = np.clip((baseline_emission / 12) + water_deficit * 0.8, 2.0, 7.5)
         monthly_net_em = np.clip(monthly_base_em - (total_avoided / 12), 0.5, monthly_base_em)
@@ -585,7 +592,7 @@ with tab2:
             go.Scatter(
                 x=months,
                 y=np.round(monthly_base_em, 2),
-                name="Tanpa Intervensi",
+                name="Without Intervention",
                 line=dict(color="#ef4444", width=2, dash="dash"),
             )
         )
@@ -593,7 +600,7 @@ with tab2:
             go.Scatter(
                 x=months,
                 y=np.round(monthly_net_em, 2),
-                name="Dengan Intervensi PeatWise",
+                name="With PeatWise Intervention",
                 fill="tonexty",
                 fillcolor="rgba(16, 185, 129, 0.15)",
                 line=dict(color="#10b981", width=3),
@@ -606,15 +613,14 @@ with tab2:
             plot_bgcolor="#ffffff",
             paper_bgcolor="#ffffff",
         )
-        st.plotly_chart(fig_em_trend, use_container_width=True)
-
+        st.plotly_chart(fig_em_trend, width="stretch")
 
 # =========================================================
-# TAB 3: PEATWISE GIS RADAR & SENSOR TELEMETRY (PETA CERAH)
+# TAB 3: PEATWISE GIS RADAR & SENSOR TELEMETRY
 # =========================================================
 with tab3:
     st.markdown("### 📡 **PeatWise GIS Radar & Real-Time Telemetry**")
-    st.caption(f"Pemantauan Spasial Gaya Google Maps & Sensor Telemetri IoT di **{khg_selected}**")
+    st.caption(f"Google Maps-style spatial monitoring & IoT sensor telemetry at **{khg_selected}**")
 
     lat_val = selected_coords["lat"]
     lon_val = selected_coords["lon"]
@@ -624,10 +630,10 @@ with tab3:
     st.markdown(
         f"""
         <div style="background-color: #f8fafc; border: 1px solid #cbd5e1; border-left: 5px solid #0284c7; padding: 14px 18px; border-radius: 8px; margin-bottom: 20px;">
-            <div style="font-weight: 700; color: #0f172a; font-size: 15px; margin-bottom: 6px;">📍 Titik Koordinat Wilayah Aktif:</div>
+            <div style="font-weight: 700; color: #0f172a; font-size: 15px; margin-bottom: 6px;">📍 Active Area Coordinates:</div>
             <div style="display: flex; gap: 20px; font-size: 13px; color: #334155; margin-bottom: 6px;">
-                <div>Latitude Pusat: <b style="font-family: monospace;">{lat_val}°</b></div>
-                <div>Longitude Pusat: <b style="font-family: monospace;">{lon_val}°</b></div>
+                <div>Center Latitude: <b style="font-family: monospace;">{lat_val}°</b></div>
+                <div>Center Longitude: <b style="font-family: monospace;">{lon_val}°</b></div>
             </div>
             <div style="font-size: 12px; color: #64748b;">
                 Boundary Polygon Points: <span style="font-family: monospace; color: #0284c7;">{polygon_str}</span>
@@ -639,20 +645,20 @@ with tab3:
 
     gwl_m_str = f"{gwl_calculated:.2f} m"
     if gwl_calculated >= -0.40:
-        tmat_status_badge = '<span class="metric-badge badge-green">🟢 AMAN (SAFE)</span>'
+        tmat_status_badge = '<span class="metric-badge badge-green">🟢 SAFE</span>'
         tmat_color = "#166534"
     elif gwl_calculated >= -0.55:
-        tmat_status_badge = '<span class="metric-badge badge-amber">🟡 WASPADA (MODERATE)</span>'
+        tmat_status_badge = '<span class="metric-badge badge-amber">🟡 MODERATE</span>'
         tmat_color = "#d97706"
     else:
-        tmat_status_badge = '<span class="metric-badge badge-red">🔴 KRITIS (CRITICAL)</span>'
+        tmat_status_badge = '<span class="metric-badge badge-red">🔴 CRITICAL</span>'
         tmat_color = "#ef4444"
 
     card1, card2, card3, card4 = st.columns(4)
     with card1:
         st.markdown(
             f"""<div class="metric-card">
-                <div class="metric-label">💧 Tinggi Muka Air Tanah (TMAT)</div>
+                <div class="metric-label">💧 Ground Water Table (GWL)</div>
                 <div class="metric-value" style="color:{tmat_color};">{gwl_m_str}</div>
                 {tmat_status_badge}
             </div>""",
@@ -661,7 +667,7 @@ with tab3:
     with card2:
         st.markdown(
             f"""<div class="metric-card">
-                <div class="metric-label">🌡️ Suhu Gambut Subsurface</div>
+                <div class="metric-label">🌡️ Subsurface Peat Temp</div>
                 <div class="metric-value" style="color:#0f172a;">{weather['temp']:.1f} °C</div>
                 <span class="metric-badge badge-blue">Normal (25-32°C)</span>
             </div>""",
@@ -670,7 +676,7 @@ with tab3:
     with card3:
         st.markdown(
             f"""<div class="metric-card">
-                <div class="metric-label">💦 Kelembaban Gambut (VMC)</div>
+                <div class="metric-label">💦 Volumetric Moisture Content</div>
                 <div class="metric-value" style="color:#0f172a;">{soil_moisture}%</div>
                 <span class="metric-badge badge-green">Optimal Zone</span>
             </div>""",
@@ -679,7 +685,7 @@ with tab3:
     with card4:
         st.markdown(
             f"""<div class="metric-card">
-                <div class="metric-label">⚠️ Status Kerentanan Kebakaran</div>
+                <div class="metric-label">⚠️ Fire Vulnerability Status</div>
                 <div class="metric-value" style="color:{fdrs_color};">{fdrs_status}</div>
                 <span class="metric-badge {fdrs_badge_cls}">{fdrs_badge_txt}</span>
             </div>""",
@@ -687,38 +693,38 @@ with tab3:
         )
 
     st.markdown("<br>", unsafe_allow_html=True)
-    st.markdown("##### 📈 **Tren Telemetri Sensor 7 Hari Terakhir**")
-    days_t3 = [f"H-{6-i}" if i < 6 else "Hari H" for i in range(7)]
+    st.markdown("##### 📈 **Past 7-Day Sensor Telemetry Trends**")
+    days_t3 = [f"H-{6-i}" if i < 6 else "Day H" for i in range(7)]
     time_points = np.linspace(0, 1.5 * np.pi, 7)
     gwl_trend = [round(gwl_calculated + (0.02 * np.sin(t)), 3) for t in time_points]
     vmc_trend = [int(soil_moisture + (3 * np.cos(t))) for t in time_points]
 
     fig_telemetry = go.Figure()
-    fig_telemetry.add_trace(go.Scatter(x=days_t3, y=gwl_trend, name="TMAT / GWL (m)", line=dict(color="#0284c7", width=3, shape="spline"), yaxis="y"))
-    fig_telemetry.add_trace(go.Scatter(x=days_t3, y=[-0.55] * 7, name="Batas Kritis BRIN (-0.55m)", line=dict(color="#ef4444", width=1.5, dash="dash"), yaxis="y"))
-    fig_telemetry.add_trace(go.Scatter(x=days_t3, y=vmc_trend, name="Kelembaban VMC (%)", line=dict(color="#10b981", width=2, dash="dot"), yaxis="y2"))
+    fig_telemetry.add_trace(go.Scatter(x=days_t3, y=gwl_trend, name="GWL / Water Table (m)", line=dict(color="#0284c7", width=3, shape="spline"), yaxis="y"))
+    fig_telemetry.add_trace(go.Scatter(x=days_t3, y=[-0.55] * 7, name="Critical Threshold (-0.55m)", line=dict(color="#ef4444", width=1.5, dash="dash"), yaxis="y"))
+    fig_telemetry.add_trace(go.Scatter(x=days_t3, y=vmc_trend, name="Moisture VMC (%)", line=dict(color="#10b981", width=2, dash="dot"), yaxis="y2"))
 
     fig_telemetry.update_layout(
-        xaxis=dict(showgrid=False, title="Periode Pengamatan Harian"),
-        yaxis=dict(title="Muka Air Tanah / TMAT (m)", autorange="reversed", range=[0.1, -1.0], showgrid=True, gridcolor="#f1f5f9"),
-        yaxis2=dict(title="Kelembaban VMC (%)", overlaying="y", side="right", range=[0, 100], showgrid=False),
+        xaxis=dict(showgrid=False, title="Daily Observation Period"),
+        yaxis=dict(title="Ground Water Level (m)", autorange="reversed", range=[0.1, -1.0], showgrid=True, gridcolor="#f1f5f9"),
+        yaxis2=dict(title="Moisture VMC (%)", overlaying="y", side="right", range=[0, 100], showgrid=False),
         legend=dict(orientation="h", y=1.15, x=0),
         margin=dict(l=10, r=10, t=10, b=20),
         plot_bgcolor="#ffffff",
         paper_bgcolor="#ffffff",
         height=320,
     )
-    st.plotly_chart(fig_telemetry, use_container_width=True)
+    st.plotly_chart(fig_telemetry, width="stretch")
 
     st.markdown("<br>", unsafe_allow_html=True)
-    st.markdown("##### 🗺️ **Peta Spasial Interaktif & Stasiun Telemetri Sensor**")
+    st.markdown("##### 🗺️ **Interactive Spatial Map & IoT Sensor Stations**")
     
     m = folium.Map(
         location=[lat_val, lon_val],
         zoom_start=8,
         tiles="CartoDB positron"
     )
-    folium.TileLayer('openstreetmap', name='OpenStreetMap (Standar)').add_to(m)
+    folium.TileLayer('openstreetmap', name='OpenStreetMap (Standard)').add_to(m)
 
     for khg_name, coords in KHG_DATA.items():
         is_active = (khg_name == khg_selected)
@@ -733,7 +739,7 @@ with tab3:
             fill=True,
             fill_color=poly_color,
             fill_opacity=fill_opacity,
-            popup=folium.Popup(f"<b>{khg_name}</b><br>Status: {'Aktif Dipantau'}", max_width=300)
+            popup=folium.Popup(f"<b>{khg_name}</b><br>Status: Active Monitored", max_width=300)
         ).add_to(m)
 
         marker_color = "red" if is_active else "blue"
@@ -741,22 +747,22 @@ with tab3:
         
         folium.Marker(
             location=[coords["lat"], coords["lon"]],
-            popup=folium.Popup(f"<b>{khg_name}</b><br>Lat: {coords['lat']} | Lon: {coords['lon']}<br>TMAT: {gwl_m_str if is_active else 'Normal'}<br>Suhu: {weather['temp']}°C", max_width=300),
+            popup=folium.Popup(f"<b>{khg_name}</b><br>Lat: {coords['lat']} | Lon: {coords['lon']}<br>GWL: {gwl_m_str if is_active else 'Normal'}<br>Temp: {weather['temp']}°C", max_width=300),
             tooltip=khg_name,
             icon=folium.Icon(color=marker_color, icon=icon_symbol, prefix="glyphicon")
         ).add_to(m)
 
-    st_folium(m, width="100%", height=480)
+    st_folium(m, width=700, height=480)
 
     st.markdown(
         """
         <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 16px; margin-top: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
-            <div style="font-weight: 700; color: #0f172a; font-size: 13px; margin-bottom: 8px;">🗺️ Legenda Simbol Peta:</div>
+            <div style="font-weight: 700; color: #0f172a; font-size: 13px; margin-bottom: 8px;">🗺️ Map Symbol Legend:</div>
             <div style="display: flex; flex-wrap: wrap; gap: 20px; font-size: 12px; color: #334155;">
-                <div><span style="display: inline-block; width: 12px; height: 12px; background-color: #10b981; border-radius: 2px; margin-right: 5px;"></span><b>Poligon Sebaran Gambut Aktif</b> (Wilayah terpilih)</div>
-                <div><span style="display: inline-block; width: 12px; height: 12px; background-color: #64748b; border-radius: 2px; margin-right: 5px;"></span><b>Poligon KHG Lainnya</b> (Wilayah referensi)</div>
-                <div><span style="color: #ef4444; font-weight: bold; font-size: 14px; margin-right: 3px;">📍</span><b>Marker Titik Sensor IoT Aktif</b> (Pusat pemantauan real-time)</div>
-                <div><span style="color: #2563eb; font-weight: bold; font-size: 14px; margin-right: 3px;">📍</span><b>Marker Titik KHG Lainnya</b></div>
+                <div><span style="display: inline-block; width: 12px; height: 12px; background-color: #10b981; border-radius: 2px; margin-right: 5px;"></span><b>Active Peatland Polygon</b> (Selected region)</div>
+                <div><span style="display: inline-block; width: 12px; height: 12px; background-color: #64748b; border-radius: 2px; margin-right: 5px;"></span><b>Other KHG Polygons</b> (Reference regions)</div>
+                <div><span style="color: #ef4444; font-weight: bold; font-size: 14px; margin-right: 3px;">📍</span><b>Active IoT Sensor Marker</b> (Real-time monitoring hub)</div>
+                <div><span style="color: #2563eb; font-weight: bold; font-size: 14px; margin-right: 3px;">📍</span><b>Other KHG Markers</b></div>
             </div>
         </div>
         """,
